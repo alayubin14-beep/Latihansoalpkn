@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAS PKn VII Ganjil</title>
+<style>
+body{font-family:system-ui,"Noto Sans Javanese",sans-serif;margin:0;background:#f3f4f6;color:#111;text-align:center}
+.top{background:#fff;padding:10px;box-shadow:0 1px 6px #0002;position:sticky;top:0}
+.pill{display:inline-block;background:#eef;border-radius:20px;padding:6px 14px;margin:3px;font-weight:700}
+.warn{background:#fee;color:#c00}.time{background:#fef3c7;color:#854d0e}
+.card{background:#fff;border:1px solid #ddd;border-radius:10px;margin:12px;padding:16px;text-align:left}
+.jw{font-size:36px;font-family:"Noto Sans Javanese",serif;line-height:1.9;margin:8px 0}.ar{font-size:26px;direction:rtl;text-align:right;line-height:2;margin:8px 0}
+.opt{display:flex;align-items:center;gap:12px;border:2px solid #cbd5e1;border-radius:12px;padding:14px;margin:10px 0;font-weight:700;cursor:pointer}
+.opt.sel{border-color:#2563eb;background:#eff6ff}
+.c{width:26px;height:26px;border-radius:50%;border:2px solid #94a3b8;flex:none}
+.sel .c{background:#2563eb}
+.nav{display:flex;gap:10px;margin:12px}.nav button,.btn{flex:1;padding:14px;border:0;border-radius:10px;color:#fff;font-weight:700;font-size:16px}
+input{width:85%;padding:12px;margin:6px;font-size:16px;border:1px solid #aaa;border-radius:8px}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.g b{padding:12px 0;border-radius:8px;background:#e5e7eb;text-align:center;cursor:pointer}.g .a{background:#2563eb;color:#fff}.g .n{outline:3px solid #f59e0b}.lg span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 8px;vertical-align:middle}
+#siren{display:none;position:fixed;inset:0;background:#b91c1c;color:#fff;z-index:9;flex-direction:column;justify-content:center;font-size:22px;animation:b .5s infinite alternate}
+@keyframes b{to{background:#450a0a}}
+</style></head><body>
+<div id="start"><div class="card" style="margin-top:40px"><h2>SAS PKn Kelas VII (Ganjil)</h2>
+<p>Bab 1 Sejarah Kelahiran Pancasila, Bab 2 Penerapan Nilai-Nilai Pancasila &amp; Bab 3 Patuh terhadap Norma • 40 soal • 60 menit<br>Dilarang pindah tab/aplikasi. Pelanggaran → sirine berbunyi sampai kamu kembali ke halaman ujian. Maks 5 pelanggaran, lalu ujian otomatis dikumpulkan.</p>
+<input id="nm" placeholder="Nama lengkap"><input id="kl" placeholder="Kelas (mis. VII-F)">
+<button class="btn" style="background:#2563eb;width:90%;margin-top:10px" onclick="begin()">Mulai Ujian</button></div></div>
+
+<div id="exam" style="display:none">
+<div class="top"><span class="pill">🕒 <span id="clk">--:--:--</span></span><span class="pill">🔋 <span id="bt">--%</span></span><span class="pill time" id="tm">--:--</span><span class="pill warn">Curang: <b id="vc">0</b>/5</span>
+<div><b id="who"></b> • Progress: <b id="pg"></b>/40</div></div>
+<div class="card" id="q"></div>
+<div class="nav"><button style="background:#f59e0b" onclick="go(-1)">← Sebelumnya</button><button style="background:#2563eb" onclick="go(1)" id="nx">Selanjutnya →</button></div>
+<button class="btn" style="background:#475569;width:calc(100% - 24px);margin:0 12px 12px" onclick="tg()">🗺️ Peta Soal (<span id="un">40</span> belum dikerjakan)</button>
+<div id="map" class="card" style="display:none"></div>
+</div>
+<div id="siren"><div style="font-size:60px">🚨</div>PELANGGARAN TERDETEKSI!<br><span id="sm" style="font-size:18px">Kembali ke halaman ujian untuk menghentikan sirine.</span><button class="btn" onclick="resume()" style="background:#fff;color:#b91c1c;margin:18px auto 0;width:80%;flex:none">Kembali ke Ujian</button></div>
+<div id="end" style="display:none"><div class="card" style="margin-top:40px"><h2>Ujian selesai</h2><h1 id="sk"></h1><p>Jawaban terkirim ke guru.</p><p>Nomor WhatsApp guru:<br><b style="font-size:22px">085956060301</b></p><a id="wa" class="btn" style="display:none;background:#16a34a;text-decoration:none;padding:14px">Kirim ke WhatsApp Guru</a></div></div>
+
+<script>
+const WA_NUM="6285956060301"; // format internasional tanpa + dan 0 depan
+const CMB_KEY=""; // API key CallMeBot (kirim otomatis ke WhatsApp). Kosong = pakai tombol WhatsApp biasa
+const SHEET_URL=""; // tempel URL Web App Apps Script di sini
+// Format: [soal,[JAWABAN BENAR, salah, salah, salah],arab(opsional)]
+const Q=[
+["Badan bentukan Jepang yang bertugas menyelidiki usaha-usaha persiapan kemerdekaan Indonesia adalah ....", ["BPUPKI", "PPKI", "Panitia Sembilan", "KNIP"]],
+["Ketua BPUPKI adalah ....", ["dr. K.R.T. Radjiman Wedyodiningrat", "Ir. Soekarno", "Drs. Moh. Hatta", "Ki Bagus Hadikusumo"]],
+["Sidang pertama BPUPKI yang membahas dasar negara berlangsung pada ....", ["29 Mei – 1 Juni 1945", "10 – 17 Juli 1945", "22 Juni 1945", "7 – 18 Agustus 1945"]],
+["Tokoh yang menyampaikan pidato 1 Juni 1945 dan menyebut dasar negara dengan nama Pancasila adalah ....", ["Ir. Soekarno", "Mohammad Yamin", "Soepomo", "Moh. Hatta"]],
+["Dalam pidato 1 Juni 1945, rumusan yang diperas menjadi satu sila (Ekasila) adalah ....", ["Gotong royong", "Ketuhanan", "Persatuan", "Keadilan"]],
+["Pokok pembahasan sidang kedua BPUPKI (10 – 17 Juli 1945) adalah ....", ["Rancangan UUD, wilayah negara, dan kewarganegaraan", "Dasar negara", "Pembubaran BPUPKI", "Teks proklamasi"]],
+["Panitia Sembilan dibentuk pada ... dan diketuai oleh ....", ["22 Juni 1945, Ir. Soekarno", "1 Juni 1945, Moh. Hatta", "22 Juni 1945, Moh. Yamin", "18 Agustus 1945, Ir. Soekarno"]],
+["Hasil rumusan Panitia Sembilan yang menjadi naskah rancangan pembukaan UUD adalah ....", ["Piagam Jakarta", "Teks Proklamasi", "UUD 1945", "Piagam Atlantik"]],
+["Bunyi sila pertama dalam Piagam Jakarta adalah ....", ["Ketuhanan dengan kewajiban menjalankan syariat Islam bagi pemeluk-pemeluknya", "Ketuhanan Yang Maha Esa", "Ketuhanan yang berkebudayaan", "Kepercayaan kepada Tuhan"]],
+["Berikut yang termasuk anggota Panitia Sembilan adalah ....", ["Abikoesno Tjokrosoejoso", "Sutan Sjahrir", "Ki Hajar Dewantara", "Tan Malaka"]],
+["Ketua PPKI yang dibentuk 7 Agustus 1945 adalah ....", ["Ir. Soekarno", "Drs. Moh. Hatta", "dr. Radjiman", "Soepomo"]],
+["Pada 18 Agustus 1945 PPKI ....", ["Mengesahkan UUD 1945 dan menetapkan Pancasila sebagai dasar negara", "Membacakan teks proklamasi", "Membentuk BPUPKI", "Mengesahkan Piagam Jakarta sebagai UUD"]],
+["Alasan tujuh kata pada sila pertama Piagam Jakarta dihapus adalah ....", ["Menjaga persatuan bangsa karena keberatan wakil-wakil dari Indonesia bagian timur", "Perintah pemerintah Jepang", "BPUPKI dibubarkan", "Belanda kembali ke Indonesia"]],
+["Teks proklamasi kemerdekaan Indonesia diketik oleh ....", ["Sayuti Melik", "Ir. Soekarno", "Drs. Moh. Hatta", "Achmad Soebardjo"]],
+["Lambang sila pertama Pancasila adalah ....", ["Bintang", "Rantai", "Pohon beringin", "Kepala banteng"]],
+["Lambang sila ketiga Pancasila adalah ....", ["Pohon beringin", "Bintang", "Rantai", "Padi dan kapas"]],
+["Lambang sila kelima Pancasila adalah ....", ["Padi dan kapas", "Kepala banteng", "Pohon beringin", "Rantai"]],
+["Sikap yang sesuai dengan sila kedua Pancasila adalah ....", ["Menghormati hak asasi dan tidak semena-mena terhadap orang lain", "Memaksakan kehendak", "Membeda-bedakan teman", "Mementingkan kelompok sendiri"]],
+["Mengutamakan kepentingan bangsa di atas kepentingan golongan merupakan pengamalan sila ke- ....", ["3", "1", "2", "5"]],
+["Mengambil keputusan bersama melalui musyawarah untuk mufakat merupakan pengamalan sila ke- ....", ["4", "2", "3", "5"]],
+["Bersikap adil, bekerja keras, dan menghargai hasil karya orang lain merupakan pengamalan sila ke- ....", ["5", "1", "3", "4"]],
+["Saling menghormati antarumat beragama dalam masyarakat mencerminkan sila ....", ["Ketuhanan Yang Maha Esa", "Kemanusiaan yang Adil dan Beradab", "Persatuan Indonesia", "Keadilan sosial bagi seluruh rakyat Indonesia"]],
+["Kegiatan kerja bakti membersihkan lingkungan desa mencerminkan nilai ....", ["Gotong royong dan persatuan", "Individualisme", "Persaingan", "Kemewahan"]],
+["Cara menyelesaikan perselisihan antarwarga yang sesuai nilai Pancasila adalah ....", ["Bermusyawarah dan tidak main hakim sendiri", "Membalas dendam", "Mengabaikan masalah", "Mengadu domba"]],
+["Contoh penerapan Pancasila dalam kehidupan bernegara adalah ....", ["Ikut pemilu secara jujur dan bertanggung jawab", "Menjual suara kepada calon", "Memaksa orang memilih", "Tidak peduli pada hukum"]],
+["Contoh penerapan Pancasila dalam kehidupan berbangsa adalah ....", ["Menggunakan produk dalam negeri dan melestarikan budaya bangsa", "Meniru budaya asing seluruhnya", "Menolak semua perbedaan", "Mementingkan golongan sendiri"]],
+["Pancasila sebagai sumber dari segala sumber hukum berarti ....", ["Semua peraturan perundang-undangan tidak boleh bertentangan dengan Pancasila", "Pancasila setara dengan undang-undang biasa", "Pancasila dapat diubah setiap lima tahun", "Pancasila hanya berlaku bagi pelajar"]],
+["Manusia disebut makhluk monodualis karena ....", ["Berperan sebagai makhluk individu sekaligus makhluk sosial", "Hanya hidup sendiri", "Hanya makhluk sosial", "Hanya memiliki tubuh"]],
+["Sikap yang menunjukkan manusia sebagai makhluk individu adalah ....", ["Mengembangkan bakat dan potensi pribadi", "Gotong royong", "Kerja bakti", "Bersilaturahmi"]],
+["Manusia disebut makhluk sosial karena ....", ["Saling membutuhkan dan tidak dapat hidup sendiri", "Mampu memenuhi semua kebutuhan sendiri", "Menjauhi masyarakat", "Bekerja tanpa orang lain"]],
+["Norma adalah ....", ["Aturan atau pedoman berperilaku dalam masyarakat", "Hukuman penjara", "Kebiasaan buruk", "Hadiah bagi yang berprestasi"]],
+["Norma yang bersumber dari ajaran Tuhan dan pelanggarnya berdosa adalah norma ....", ["Agama", "Kesusilaan", "Kesopanan", "Hukum"]],
+["Norma yang bersumber dari hati nurani manusia adalah norma ....", ["Kesusilaan", "Hukum", "Kesopanan", "Kebiasaan"]],
+["Berbicara dengan sopan kepada orang tua merupakan contoh norma ....", ["Kesopanan", "Hukum", "Agama", "Kesusilaan"]],
+["Norma yang sanksinya tegas, tertulis, dan dipaksakan oleh aparat negara adalah norma ....", ["Hukum", "Kesopanan", "Kesusilaan", "Kebiasaan"]],
+["Contoh pelanggaran norma hukum adalah ....", ["Mencuri sepeda motor", "Berbicara kasar kepada teman", "Meludah sembarangan", "Tidak menyapa tetangga"]],
+["Tradisi mudik saat Lebaran termasuk norma ....", ["Kebiasaan", "Hukum", "Kesusilaan", "Agama"]],
+["Manfaat bertindak sesuai norma adalah ....", ["Terciptanya ketertiban dan keamanan masyarakat", "Kebebasan tanpa batas", "Persaingan tidak sehat", "Kekacauan di masyarakat"]],
+["Sikap patuh norma di sekolah ditunjukkan dengan ....", ["Datang tepat waktu dan berseragam sesuai aturan", "Menyontek saat ujian", "Datang terlambat", "Membolos"]],
+["Sanksi bagi pelanggar norma kesopanan adalah ....", ["Celaan atau pengucilan dari masyarakat", "Hukuman penjara", "Denda dari pengadilan", "Hukuman mati"]],
+];
+let S=[],ans=[],cur=0,viol=0,left=3600,sirenOn=false,name="",kls="",done=false,ac,osc,lastV=0;
+const $=i=>document.getElementById(i);
+function shuf(a){return a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
+function send(o){if(!SHEET_URL)return;try{fetch(SHEET_URL,{method:"POST",mode:"no-cors",body:JSON.stringify(o)})}catch(e){}}
+function begin(){name=$("nm").value.trim();kls=$("kl").value.trim();if(!name||!kls)return alert("Isi nama dan kelas");
+ S=shuf(Q.map(q=>({q:q[0],ar:q[2],o:shuf(q[1].map((t,i)=>({t,ok:i==0})))})));
+ try{document.documentElement.requestFullscreen()}catch(e){}
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ $("start").style.display="none";$("exam").style.display="block";$("who").textContent=name+" | "+kls;
+ window.addEventListener("beforeunload",e=>{if(!done){e.preventDefault();e.returnValue=""}});
+ history.pushState(null,"",location.href);window.addEventListener("popstate",()=>{history.pushState(null,"",location.href);if(!done)v("Tombol kembali")});
+ render();setInterval(tick,1000);clock();setInterval(clock,1000);batt();send({type:"mulai",nama:name,kelas:kls});
+ setTimeout(()=>{window.addEventListener("blur",()=>v("Keluar jendela"));document.addEventListener("visibilitychange",()=>{if(document.hidden)v("Pindah tab/aplikasi")});document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)v("Keluar fullscreen")})},1500);
+ document.addEventListener("contextmenu",e=>e.preventDefault());["copy","cut","paste"].forEach(k=>document.addEventListener(k,e=>e.preventDefault()))}
+function clock(){$("clk").textContent=new Date().toLocaleTimeString("id-ID",{hour12:false}).replace(/\./g,":")}
+function batt(){if(!navigator.getBattery){$("bt").textContent="n/a";return}
+ navigator.getBattery().then(b=>{const u=()=>{$("bt").textContent=Math.round(b.level*100)+"%"+(b.charging?" ⚡":"")};u();b.addEventListener("levelchange",u);b.addEventListener("chargingchange",u)}).catch(()=>{$("bt").textContent="n/a"})}
+function render(){const s=S[cur];let h=`<small>Soal ${cur+1} • Pilihan Ganda</small><hr><p>${s.q}</p>`;
+ if(s.ar)h+=`<div class="jw">${s.ar}</div>`;
+ s.o.forEach((o,i)=>h+=`<div class="opt ${ans[cur]===i?'sel':''}" onclick="pick(${i})"><span class="c"></span>${"ABCD"[i]}. ${o.t}</div>`);
+ $("q").innerHTML=h;$("pg").textContent=ans.filter(x=>x!==undefined).length;$("nx").textContent=cur==39?"Kumpulkan ✓":"Selanjutnya →";drawMap();scrollTo(0,0)}
+function drawMap(){const k=ans.filter(x=>x!==undefined).length;$("un").textContent=40-k;
+ let h='<b>Peta Soal</b><div class="lg"><span style="background:#2563eb"></span>Sudah<span style="background:#e5e7eb"></span>Belum<span style="outline:3px solid #f59e0b"></span>Sekarang</div><div class="g">';
+ for(let i=0;i<40;i++)h+=`<b class="${ans[i]!==undefined?'a':''} ${i==cur?'n':''}" onclick="jump(${i})">${i+1}</b>`;
+ $("map").innerHTML=h+'</div>'}
+function tg(){const m=$("map");m.style.display=m.style.display=="none"?"block":"none";if(m.style.display=="block")m.scrollIntoView({behavior:"smooth"})}
+function jump(i){cur=i;$("map").style.display="none";render()}
+function pick(i){ans[cur]=i;render()}
+function go(d){if(cur==39&&d==1){const u=40-ans.filter(x=>x!==undefined).length;if(confirm(u?u+" soal belum dikerjakan. Tetap kumpulkan?":"Kumpulkan jawaban?"))finish();return}cur=Math.max(0,Math.min(39,cur+d));render()}
+function tick(){if(done)return;left--;const m=Math.floor(left/60),s=left%60;$("tm").textContent="⏳ "+m+":"+String(s).padStart(2,"0");if(left<=0)finish()}
+function v(why){const n=Date.now();if(done||sirenOn||n-lastV<3000)return;lastV=n;viol++;$("vc").textContent=viol;send({type:"pelanggaran",nama:name,kelas:kls,ke:viol,alasan:why});
+ if(viol>=5){finish();return}siren()}
+let lf=null,t0=0;
+function stopSound(){try{osc.stop()}catch(e){}clearInterval(lf);lf=null;$("sm").textContent="Sirine berhenti. Ketuk tombol untuk melanjutkan ujian."}
+function siren(){sirenOn=true;t0=Date.now();$("siren").style.display="flex";$("sm").textContent="Kembali ke halaman ujian untuk menghentikan sirine.";
+ try{osc=ac.createOscillator();const g=ac.createGain();g.gain.value=1;osc.type="square";osc.connect(g);g.connect(ac.destination);osc.start();lf=setInterval(()=>{osc.frequency.value=(Date.now()%800<400)?700:1100},50)}catch(e){}
+ if(navigator.vibrate)navigator.vibrate([500,200,500,200,500])}
+function returned(){if(sirenOn&&lf&&!document.hidden&&Date.now()-t0>1500)stopSound()}
+document.addEventListener("visibilitychange",returned);window.addEventListener("focus",returned);
+function resume(){stopSound();sirenOn=false;lastV=Date.now();$("siren").style.display="none";try{document.documentElement.requestFullscreen()}catch(e){}}
+function finish(){if(done)return;done=true;let sc=0;S.forEach((s,i)=>{if(ans[i]!==undefined&&s.o[ans[i]].ok)sc++});
+ const nilai=Math.round(sc*2.5);try{osc.stop()}catch(e){}
+ send({type:"selesai",nama:name,kelas:kls,benar:sc,nilai,pelanggaran:viol,jawaban:S.map((s,i)=>ans[i]===undefined?"-":"ABCD"[ans[i]]+(s.o[ans[i]].ok?"✓":"✗")).join(" ")});
+ $("exam").style.display="none";$("siren").style.display="none";$("end").style.display="block";$("sk").textContent="Nilai: "+nilai;
+ const msg="HASIL SAS PKN VII\nNama: "+name+"\nKelas: "+kls+"\nBenar: "+sc+"/40\nNilai: "+nilai+"\nPelanggaran: "+viol+"/5\nJawaban: "+S.map((s,i)=>ans[i]===undefined?"-":"ABCD"[ans[i]]+(s.o[ans[i]].ok?"✓":"✗")).join(" ");
+ const wa="https://wa.me/"+WA_NUM+"?text="+encodeURIComponent(msg);
+ $("wa").href=wa;$("wa").style.display="block";
+ if(CMB_KEY){try{fetch("https://api.callmebot.com/whatsapp.php?phone=%2B"+WA_NUM+"&text="+encodeURIComponent(msg)+"&apikey="+CMB_KEY,{mode:"no-cors"})}catch(e){}}
+ else setTimeout(()=>{location.href=wa},2500)}
+</script></body></html>
